@@ -3,6 +3,7 @@ package renstek.core;
 import android.app.Activity;
 import android.graphics.Path;
 import android.os.Handler;
+import android.os.Message;
 import android.os.SystemClock;
 import java.util.Calendar;
 import java.util.Locale;
@@ -25,7 +26,13 @@ public abstract class Shell extends Ui {
 
     protected final Store store;
     protected final Feel feel;
-    protected final Handler handler = new Handler();
+    private boolean closed;
+    /** Kapanmış uygulamanın bekleyen işleri çalışmaz. */
+    protected final Handler handler = new Handler() {
+        public void dispatchMessage(Message m) {
+            if (!closed) super.dispatchMessage(m);
+        }
+    };
     private final String version;
     private Text text;
     private boolean auto, wasNight, ticked;
@@ -287,7 +294,20 @@ public abstract class Shell extends Ui {
         restartClock();
     }
 
+    /** Ekran odağı hiç gitmeden dönüldüyse odak haberi gelmez; süre yine de yürüsün. */
+    public void resumed() {
+        feel.away = false;
+        if (!focus && hasWindowFocus()) focused(true);
+    }
+
+    public void close() {
+        closed = true;
+        feel.close();
+        store.close();
+    }
+
     public void pause() {
+        feel.away = true;
         feel.rest();
         sync();
         focus = false;

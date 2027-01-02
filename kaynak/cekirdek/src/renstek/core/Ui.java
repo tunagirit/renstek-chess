@@ -578,6 +578,8 @@ public abstract class Ui extends View {
             return true;
         }
         if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) {
+            // Basılı tutulan tuş düğmeye bir kez basar
+            if (e.getRepeatCount() > 0) return true;
             for (int i = 0; keys && i < hits; i++) if (ids[i] == focusId && args[i] == focusArg) {
                 click(focusId, focusArg);
                 return true;

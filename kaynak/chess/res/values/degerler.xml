@@ -1,1 +1,1 @@
-<resources><string name="app_name">Chess</string><string name="app_legacy">Chess Legacy</string><color name="zemin">#ECECEF</color><color name="icon_back">#F26B1F</color><style name="App" parent="android:Theme.NoTitleBar"><item name="android:windowBackground">@color/zemin</item></style></resources>
+<resources><string name="app_name">Chess</string><color name="zemin">#ECECEF</color><color name="icon_back">#F26B1F</color><style name="App" parent="android:Theme.NoTitleBar"><item name="android:windowBackground">@color/zemin</item></style></resources>

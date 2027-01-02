@@ -20,7 +20,7 @@ import renstek.core.Shell;
 
 /** Satrancın ekranları (Karo tasarımı). Kuralları Board, akışı Game, rakibi Brain, bulmacaları Puzzles bilir. */
 final class App extends Shell {
-    static final String VERSION = "0.1.2";
+    static final String VERSION = "0.1.3";
     private static final int NEW = 10, DAILY = 11, PUZZLES = 12, REPORT = 13;
     /** Kendi ekranları: oynanan maçlar ve bir maçın tekrarı. */
     private static final int PAST = 10, REPLAY = 11;
@@ -113,7 +113,7 @@ final class App extends Shell {
     private int ticket;
 
     App(Activity a) {
-        super(a, "chess", VERSION, new int[] {R.raw.dugme, R.raw.hamle, R.raw.not, R.raw.hata, R.raw.tamam, R.raw.bitti, R.raw.rok, R.raw.alis, R.raw.sah}, SETTING,
+        super(a, "chess", VERSION, new int[] {R.raw.dugme, R.raw.hamle, R.raw.not, R.raw.hata, R.raw.tamam, R.raw.bitti, R.raw.rok, R.raw.alis, R.raw.sah, R.raw.mat}, SETTING,
                 new int[] {0, 0, 0, 1, 1, 1, 1, 0, 0}, new int[] {3, 2, -1, 0, 0, 0, 0, 0, 5}, new int[] {3, 2, 4});
         sells(GOODS, PRICE, new Path[] {plank, pawn, drop});
         saved = Game.load(store.load(SLOT));
@@ -284,6 +284,11 @@ final class App extends Shell {
         }
     }
 
+    public void close() {
+        calm();
+        super.close();
+    }
+
     /** Bekleyen işleri bırakır. */
     private void calm() {
         ticket++;
@@ -393,7 +398,7 @@ final class App extends Shell {
         markAt = -1;
         game.play(m);
         live();
-        feel.play(b.check() ? Feel.MORE : took ? Feel.EXTRA : (m & Board.CASTLE) != 0 ? Feel.DEAL : Feel.PLACE);
+        feel.play(b.check() ? b.legal().length == 0 ? Feel.LAST : Feel.MORE : took ? Feel.EXTRA : (m & Board.CASTLE) != 0 ? Feel.DEAL : Feel.PLACE);
         if (quiz) return;
         changed();
         if (game.over()) finished();
@@ -421,7 +426,8 @@ final class App extends Shell {
         pasts().add(0, new Past(System.currentTimeMillis() / 60000, game.save(), ""));
         store.later(PASTS, Past.save(pasts));
         final int kind = game.winner == 2 ? Feel.DONE : game.human(game.winner) ? Feel.WIN : Feel.ERROR;
-        handler.postDelayed(new Runnable() {
+        // Matın sesi hamleyle birlikte çalındı
+        if (game.why != Game.MATE) handler.postDelayed(new Runnable() {
             public void run() {
                 feel.play(kind);
             }
@@ -660,7 +666,7 @@ final class App extends Shell {
             else if (!missed) score(1);
             finishQuiz();
         }
-        handler.postDelayed(new Runnable() {
+        if (game.b.legal().length > 0) handler.postDelayed(new Runnable() {
             public void run() {
                 feel.play(Feel.DONE);
             }
@@ -724,10 +730,13 @@ final class App extends Shell {
         bestAt = -1;
         show(REPLAY);
         if (judge && review == null) judge();
-        else if (review != null) {
-            view = 0;
-            strip0 = 0;
-        }
+        else if (review != null) first();
+    }
+
+    /** Değerlendirme hep ilk hamleden izlenir. */
+    private void first() {
+        view = 0;
+        strip0 = 0;
     }
 
     /** Maçı arka planda hamle hamle değerlendirir; sonuç geldikçe ekranda görünür. */
@@ -738,6 +747,7 @@ final class App extends Shell {
         final Review w = review = new Review(game);
         final int ms = Math.max(150, Math.min(400, 24000 / w.count));
         judging = true;
+        first();
         if (brain == null) brain = new Brain();
         final Brain e = brain;
         e.stop = true;
@@ -1407,10 +1417,10 @@ final class App extends Shell {
         for (int s = 0; s < 120; s++) {
             if ((s & 0x88) != 0 || b.sq[s] == 0 || s == skip || s == skip2) continue;
             if (s == lost) {
-                // Yenilen şah devrilir
+                // Yenilen şah karesinin ortasında yan yatar
                 fallen = run(fallen, .5f);
                 canvas.save();
-                canvas.rotate((sx(s) > bl + 4 * u ? -84 : 84) * ease(fallen), sx(s), sy(s) + .2f * u);
+                canvas.rotate((sx(s) > bl + 4 * u ? -90 : 90) * ease(fallen), sx(s), sy(s));
                 look.man(canvas, set, b.sq[s], sx(s), sy(s), d, 255);
                 canvas.restore();
             } else look.man(canvas, set, b.sq[s], sx(s), sy(s), d, dragging && s == sel ? 80 : 255);

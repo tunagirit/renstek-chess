@@ -3,8 +3,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2.apk"><img src="https://img.shields.io/badge/%E2%AC%87_Download_for_Android-F26B1F?style=for-the-badge" alt="⬇ Download for Android"></a>
-  <a href="https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2-legacy.apk"><img src="https://img.shields.io/badge/Legacy%3A_Android_1.1_%E2%80%93_4.4-455a64?style=for-the-badge" alt="Legacy: Android 1.1 – 4.4"></a>
+  <a href="https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3.apk"><img src="https://img.shields.io/badge/%E2%AC%87_Download_for_Android-F26B1F?style=for-the-badge" alt="⬇ Download for Android"></a>
+  <a href="https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3-legacy.apk"><img src="https://img.shields.io/badge/Legacy%3A_Android_1.1_%E2%80%93_4.4-455a64?style=for-the-badge" alt="Legacy: Android 1.1 – 4.4"></a>
 </p>
 
 <p align="center">
@@ -15,6 +15,7 @@
 <p align="center">
   <a href="https://github.com/tunagirit/renstek-chess/releases/latest"><img src="https://img.shields.io/github/v/release/tunagirit/renstek-chess?label=version&color=F26B1F" alt="Latest version"></a>
   <img src="https://img.shields.io/badge/Android_1.1_%E2%80%93_17-455a64" alt="Android 1.1 – 17">
+  <img src="https://img.shields.io/badge/Tested_on_real_phones%3A_Android_2.3.3_%26_17-2e7d32" alt="Tested on real phones: Android 2.3.3 and 17">
   <img src="https://img.shields.io/badge/license-All%20rights%20reserved-b71c1c" alt="All rights reserved">
 </p>
 
@@ -54,14 +55,18 @@ Plain chess for phones and tablets: against the computer, against a friend on th
 | 🔊 **Sound and vibration** | Short, soft wooden taps and light touches. Turn either off in the settings. |
 | 🌍 **82 languages** | Opens in your phone's language; change it in the settings. |
 | 📐 **Every screen** | Phone, tablet, foldable, split screen and landscape. |
-| 🪶 **Tiny** | About 900 KB. The screen is redrawn only when something changes. |
+| 🪶 **Tiny** | About 950 KB. The screen is redrawn only when something changes. |
 
 ### 📲 Install
-1. Download [renstek-chess-0.1.2.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2.apk). It needs Android 5.0 or later.
+1. Download [renstek-chess-0.1.3.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3.apk). It needs Android 5.0 or later.
 2. Tap the file and, if asked, allow installing from this source.
 3. If Play Protect warns you, choose to install anyway under the details. The app is not in a store yet.
 
-For Android 1.1 – 4.4 there is **Chess Legacy**: [renstek-chess-0.1.2-legacy.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2-legacy.apk). It has not been tried on a real old phone yet.
+For Android 1.1 – 4.4, download the Legacy package instead: [renstek-chess-0.1.3-legacy.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3-legacy.apk).
+
+### ✅ Tested on real phones
+- **Android 17**: the standard package
+- **Android 2.3.3**: the Legacy package
 
 ---
 
@@ -86,14 +91,18 @@ Telefonda ve tablette çalışan sade bir satranç: bilgisayara karşı, aynı c
 | 🔊 **Ses ve titreşim** | Kısa, yumuşak ahşap vuruşlar ve hafif dokunuşlar. İkisi de ayarlardan kapanır. |
 | 🌍 **82 dil** | Telefonun diliyle açılır, ayarlardan değiştirilebilir. |
 | 📐 **Her ekran** | Telefon, tablet, katlanabilir, bölünmüş ve yatay ekran. |
-| 🪶 **Minicik** | Yaklaşık 900 KB. Bir şey değişmedikçe ekran yeniden çizilmez. |
+| 🪶 **Minicik** | Yaklaşık 950 KB. Bir şey değişmedikçe ekran yeniden çizilmez. |
 
 ### 📲 Kurulum
-1. [renstek-chess-0.1.2.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2.apk) dosyasını indir. Android 5.0 ve üstü gerekir.
+1. [renstek-chess-0.1.3.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3.apk) dosyasını indir. Android 5.0 ve üstü gerekir.
 2. Dosyaya dokun, telefon isterse bu kaynaktan yüklemeye izin ver.
 3. Play Protect uyarırsa ayrıntılardan yine de yükle seçeneğini kullan. Uygulama henüz mağazada değil.
 
-Android 1.1 – 4.4 için **Satranç Legacy** var: [renstek-chess-0.1.2-legacy.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.2/renstek-chess-0.1.2-legacy.apk). Gerçek bir eski telefonda henüz denenmedi.
+Android 1.1 – 4.4 için bunun yerine Legacy paketini indir: [renstek-chess-0.1.3-legacy.apk](https://github.com/tunagirit/renstek-chess/releases/download/v0.1.3/renstek-chess-0.1.3-legacy.apk).
+
+### ✅ Gerçek telefonda denendi
+- **Android 17**: normal paket
+- **Android 2.3.3**: Legacy paketi
 
 ---
 

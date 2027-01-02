@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.HandlerThread;
+import android.os.Looper;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileInputStream;
@@ -57,11 +58,21 @@ public final class Store {
     /** Diske yazmayı ekranı bekletmeden yapar. Araya aynı dosyanın daha yeni bir kaydı girdiyse vazgeçer. */
     public void later(final String name, final String s) {
         final int mine = turn(name);
-        disk.post(new Runnable() {
+        Runnable r = new Runnable() {
             public void run() {
                 synchronized (Store.this) {
                     if (mine == latest.get(name).intValue()) write(name, s);
                 }
+            }
+        };
+        if (!disk.post(r)) r.run();
+    }
+
+    /** Bekleyen kayıtlar yazılınca iş parçacığını bırakır. */
+    void close() {
+        disk.post(new Runnable() {
+            public void run() {
+                Looper.myLooper().quit();
             }
         });
     }

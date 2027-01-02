@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.3] – 2027-01-02
+
+- Game review now starts at the first move instead of the last one.
+- On old phones (Android 1.1 – 4.4) the app is now called just "Chess", without "Legacy".
+- Opening and closing the game again and again no longer leaves sound and save tasks behind, which could silence the sound on old phones.
+- No sound or vibration while the game is in the background.
+- Fixed a case where the clock could stay stopped after coming back to the app.
+- Holding the confirm key on a keyboard or remote presses a button only once.
+- New sound for checkmate.
+- The mated king now lies flat in the middle of its square.
+
 ## [0.1.2] – 2027-01-02
 
 - In timed games the clock turns red below 20 seconds and also shows tenths (19.9).
