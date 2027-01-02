@@ -16,6 +16,8 @@ final class Game {
     int winner = -1, why;
     /** Günün oyunuysa tarihi. */
     String day = "";
+    /** İpucu ya da geri alma kullanıldı; böyle oyun Elo kazandırmaz. */
+    boolean helped;
     /** Yapılan hamlelerin kısa yazımı. */
     String[] san = new String[64];
 
@@ -106,7 +108,7 @@ final class Game {
         StringBuffer s = new StringBuffer("1|");
         s.append(level).append('|').append(me).append('|').append(base).append('|').append(inc).append('|').append(left[0]).append('|').append(left[1]).append('|').append(winner).append('|').append(why).append('|').append(day).append('|').append(start).append('|');
         for (int i = 0; i < b.n; i++) s.append(i > 0 ? "," : "").append(Board.code(b.moves[i]));
-        return s.append("|.").toString();
+        return s.append(helped ? "|h" : "|.").toString();
     }
 
     /** Bozuk ya da boş kayıtta null. */
@@ -128,6 +130,7 @@ final class Game {
             g.winner = Integer.parseInt(f[7]);
             g.why = Integer.parseInt(f[8]);
             g.day = f[9];
+            g.helped = f[12].equals("h");
             return g;
         } catch (RuntimeException e) {
             return null;

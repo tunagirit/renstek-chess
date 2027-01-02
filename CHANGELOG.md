@@ -1,5 +1,12 @@
 # Değişiklik Günlüğü
 
+## [0.1.1] – 2027-01-02
+
+- Geçmiş: biten bütün maçlar saklanır, açılıp hamle hamle izlenir.
+- Maçı değerlendir: her hamlenin kalitesi (12 tür), iki tarafın isabeti, daha iyi hamle ve üstünlük çizgisi.
+- Kendi Elo'n: bilgisayara karşı maçlarla değişir, istatistiklerde ve oyunda görünür. İpucu ya da geri alma kullanılan maç sayılmaz.
+- Bulmaca puanı 1000 yerine 0'dan başlar. Önceki puanlardan 1000 düşülür.
+
 ## [0.1.0] – 2027-01-02
 
 - İlk sürüm: yaklaşık Elo'su yazan sekiz seviyede bilgisayara karşı ya da aynı cihazda iki kişi satranç

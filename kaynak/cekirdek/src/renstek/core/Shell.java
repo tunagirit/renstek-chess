@@ -109,6 +109,10 @@ public abstract class Shell extends Ui {
     /** Oyun ekranında geri düğmesinden sonraki çubuk düğmeleri; her biri slot() ile çizilir. */
     protected abstract void tools();
 
+    /** Oyunun kendi ekranlarında geri düğmesinden sonraki çubuk düğmeleri. */
+    protected void extras() {
+    }
+
     protected abstract void action(int id, int arg);
 
     /** Oyun sürüyor mu: süre işlesin mi? */
@@ -405,7 +409,10 @@ public abstract class Shell extends Ui {
             if (screen == GAME) {
                 slot(0, 6, cross, true, false, SHEET, LEAVE);
                 tools();
-            } else slot(0, 6, back, true, false, BACK, 0);
+            } else {
+                slot(0, 6, back, true, false, BACK, 0);
+                extras();
+            }
             return;
         }
         boolean wide = !side && right - x0 > (y1 - y0) * 1.05f;

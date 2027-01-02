@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1] – 2027-01-02
+
+- History: every finished game is kept and can be replayed move by move.
+- Review game: the quality of every move (12 kinds), accuracy for both sides, the better move and an advantage graph.
+- Your own Elo: changes with games against the computer, shown in statistics and during play. Games with hints or undo don't count.
+- Puzzle rating starts at 0 instead of 1000. 1000 is taken off earlier ratings.
+
 ## [0.1.0] – 2027-01-02
 
 - First release: chess against the computer on eight levels with an approximate Elo, or two players on one device

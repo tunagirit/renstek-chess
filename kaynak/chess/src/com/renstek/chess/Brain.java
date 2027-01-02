@@ -4,7 +4,7 @@ import java.util.Random;
 
 /** Bilgisayar rakip: konum puanı ve alfa-beta arama. Seviye, düşünme derinliği ve hata payıdır. */
 final class Brain {
-    static final int MATE = 30000, LEVELS = 8;
+    static final int MATE = 30000, LEVELS = 8, NONE = -99999;
     /** Bundan büyük puan zorlama mat demektir. */
     static final int WON = MATE - 200;
     private static final int[] VALUE = {0, 100, 320, 330, 500, 950, 0}, PHASE = {0, 0, 1, 1, 2, 4, 0};
@@ -291,30 +291,61 @@ final class Brain {
         if (moves.length == 0) return 0;
         int found = moves[0];
         for (int d = 1; d <= depth && !halted; d++) {
-            int alpha = -MATE * 2, pick = 0;
-            for (int i = 0; i < moves.length; i++) {
-                b.make(moves[i]);
-                int s = pick == 0 ? alpha + 1 : -search(-alpha - 1, -alpha, d - 1, 1, true);
-                if (s > alpha && !halted) s = -search(-MATE * 2, -alpha, d - 1, 1, true);
-                b.undo();
-                if (halted) break;
-                if (s > alpha) {
-                    alpha = s;
-                    pick = moves[i];
-                    // En iyi hamle sonraki derinlikte ilk denenir
-                    for (int j = i; j > 0; j--) moves[j] = moves[j - 1];
-                    moves[0] = pick;
-                }
-            }
-            if (pick != 0) {
-                found = pick;
-                score = alpha;
+            int s = sweep(moves, 0, d);
+            if (s != NONE) {
+                found = moves[0];
+                score = s;
             }
             if (halted) break;
             reached = d;
             if (moves.length == 1 || Math.abs(score) > WON && d > MATE - Math.abs(score)) break;
         }
         return found;
+    }
+
+    /** moves'un at ve sonrasındakilerin en iyisini at yerine getirir, puanını döndürür; hiçbiri bitmediyse NONE. */
+    private int sweep(int[] moves, int at, int d) {
+        int alpha = -MATE * 2, pick = 0;
+        for (int i = at; i < moves.length; i++) {
+            b.make(moves[i]);
+            int s = pick == 0 ? alpha + 1 : -search(-alpha - 1, -alpha, d - 1, 1, true);
+            if (s > alpha && !halted) s = -search(-MATE * 2, -alpha, d - 1, 1, true);
+            b.undo();
+            if (halted) break;
+            if (s > alpha) {
+                alpha = s;
+                pick = moves[i];
+                // En iyi hamle sonraki derinlikte ilk denenir
+                for (int j = i; j > at; j--) moves[j] = moves[j - 1];
+                moves[at] = pick;
+            }
+        }
+        return pick == 0 ? NONE : alpha;
+    }
+
+    /**
+     * Oynanmış hamleyi en iyisiyle aynı derinlikte karşılaştırır: {en iyi hamle, puanı, oynananın puanı, ikinci en iyinin puanı}.
+     * İkinciye yalnızca en iyi hamle oynandıysa bakılır, yoksa NONE. Durdurulursa null.
+     */
+    int[] judge(Board from, int played, int ms) {
+        ready(from, ms);
+        long end = until;
+        int[] moves = b.legal(), r = null;
+        for (int d = 1; d <= 14; d++) {
+            // Yavaş telefonda da üç derinlik biter
+            until = d <= 3 ? Long.MAX_VALUE : end;
+            int top = sweep(moves, 0, d), got = top, other = NONE;
+            if (halted) break;
+            if (moves[0] != played) {
+                b.make(played);
+                got = -search(-MATE * 2, MATE * 2, d - 1, 1, true);
+                b.undo();
+            } else if (moves.length > 1) other = sweep(moves, 1, d);
+            if (halted) break;
+            r = new int[] {moves[0], top, got, other};
+            if (moves.length == 1 && d > 3 || Math.abs(top) > WON && d > MATE - Math.abs(top) && Math.abs(got) > WON) break;
+        }
+        return stop ? null : r;
     }
 
     /** Seviyeye göre hamle: düşük seviye sığ bakar ve her hamlenin puanını biraz yanlış görür. left: saatinde kalan (ms), yoksa 0. */

@@ -108,6 +108,8 @@ Akış: özellikler → tasarım seçimi → sesleri dinletme → oynanabilir s�
 - Süre: süresiz, 1, 3+2, 5, 10, 15+10, 30 dakika.
 - Bulmacalar sınırsız: karışık, matı bul, en iyi hamle, 1-2-3 hamlede mat, oyun sonu. Oyuncunun puanına yakın olan rastgele seçilir, puan sonuca göre değişir. `assets/bulmaca.bin` (14.986 bulmaca, Lichess, CC0) `test/Bulmaca` ile paketlenir.
 - Günlük: bir bulmaca ve bir oyun (`gunluk.bin`, üstün konumdan 5. seviyeye karşı kazan). Bulmaca paketi değişirse günlükler de değişir.
+- Geçmiş (`Past`, `gecmis.txt`, son 200 maç) ve değerlendirme (`Review`): `Brain.judge` oynanan hamleyi en iyisiyle karşılaştırır, sonuç maçla saklanır. On iki kalite, kuralları `Review.step` içinde; açılışlar `test/Acilis` ile üretilen `acilis.bin`. İşaretler kendi çizimimizdir (kare rozet), başka sitenin simgesi konmaz. Kazanma ihtimali ve isabet Lichess'in yayınladığı eğrilerle hesaplanır.
+- Oyuncunun Elo'su ve bulmaca puanı 0'dan başlar (`Past.elo`, ilk on maçta hızlı değişir). Günün oyunu ve ipucu ya da geri alma kullanılan maç Elo'yu değiştirmez.
 - Mağaza: 12 tahta, 12 taş seti (`Look`), 12 renk. Sesler `ses/satranc.js`: hamle, alma, rok, şah.
 
 ## GitHub sayfası (tüm oyunlarda aynı)

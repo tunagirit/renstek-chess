@@ -9,16 +9,23 @@ import android.view.MotionEvent;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.DateFormat;
+import java.util.Date;
+import java.util.HashSet;
+import java.util.Locale;
 import java.util.Random;
+import java.util.Vector;
 import renstek.core.Feel;
 import renstek.core.Shell;
 
 /** Satrancın ekranları (Karo tasarımı). Kuralları Board, akışı Game, rakibi Brain, bulmacaları Puzzles bilir. */
 final class App extends Shell {
-    static final String VERSION = "0.1.0";
-    private static final int NEW = 10, DAILY = 11, PUZZLES = 12;
-    private static final int LEVEL = 100, SIDE = 101, PACE = 102, START = 103, RESUME = 104, DAY = 105, QUIZ = 106, UNDO = 107, PREV = 108, NEXT = 109, HINT = 110, FLIP = 111, RESIGN = 112, AGAIN = 113, LOOK = 114, POINT = 115, PROMOTE = 116, MORE = 117, SOLVE = 118, MOVE = 119;
-    private static final String SLOT = "oyun.txt", DAYSLOT = "gunluk.txt", DONE = "cozulen.txt";
+    static final String VERSION = "0.1.1";
+    private static final int NEW = 10, DAILY = 11, PUZZLES = 12, REPORT = 13;
+    /** Kendi ekranları: oynanan maçlar ve bir maçın tekrarı. */
+    private static final int PAST = 10, REPLAY = 11;
+    private static final int LEVEL = 100, SIDE = 101, PACE = 102, START = 103, RESUME = 104, DAY = 105, QUIZ = 106, UNDO = 107, PREV = 108, NEXT = 109, HINT = 110, FLIP = 111, RESIGN = 112, AGAIN = 113, LOOK = 114, POINT = 115, PROMOTE = 116, MORE = 117, SOLVE = 118, MOVE = 119, OPEN = 120, JUDGE = 121, JUMP = 122;
+    private static final String SLOT = "oyun.txt", DAYSLOT = "gunluk.txt", DONE = "cozulen.txt", PASTS = "gecmis.txt";
     private static final int LIT = 5, COORDS = 6, TURN = 7, BLIND = 8;
     private static final String[] SETTING = {"mode", "dark", "language", "sound", "haptic", "lit", "coords", "turn", "blind"};
     private static final int BOARD = 0, MAN = 1, COLOR = 2;
@@ -35,6 +42,13 @@ final class App extends Shell {
     private final Path plank = path("M 4 4 L 20 4 L 20 20 L 4 20 Z M 12 4 L 12 20 M 4 12 L 20 12"),
             pawn = path("O 12 7 3.500 M 10 10.500 C 10 14 8.500 15.500 7 17 L 17 17 C 15.500 15.500 14 14 14 10.500 M 5.500 20.500 L 18.500 20.500"),
             ahead = path("M 9 5 L 16 12 L 9 19"), endless = path("M 12 12 C 9 7 3 7 3 12 C 3 17 9 17 12 12 C 15 7 21 7 21 12 C 21 17 15 17 12 12 Z");
+
+    /** Hamle kalitelerinin renkleri ve simgeleri; simgesi olmayanların işareti yazıdır. */
+    private static final int[] TONE = {0xFF12A594, 0xFF4F86C6, 0xFF3C9A5F, 0xFF5BA84A, 0xFF7C9A5C, 0xFFB08A5E, 0xFF7D8A96, 0xFFE3AE27, 0xFFE8853A, 0xFFB98A12, 0xFFD9655A, 0xFFC42B33};
+    private static final String[] SIGN = {"!!", "!", null, null, null, null, null, "?!", "?", null, null, "??"};
+    private final Path[] glyph = {null, null, path("M 12 3.500 L 14.600 9.200 L 20.800 9.900 L 16.200 14 L 17.500 20.200 L 12 17 L 6.500 20.200 L 7.800 14 L 3.200 9.900 L 9.400 9.200 Z"), path("M 5 11 L 5 20 M 9 20 L 9 11 L 12 4 C 15 4 14.500 7 14 10 L 20 10 L 18 20 Z"), check,
+            path("M 12 7 C 9 5 6 5 3.500 5.500 L 3.500 18.500 C 6 18 9 18 12 20 C 15 18 18 18 20.500 18.500 L 20.500 5.500 C 18 5 15 5 12 7 Z M 12 7 L 12 20"), path("M 4 12 L 19 12 M 13 6 L 19 12 L 13 18"), null, null, path("M 5 12 L 19 12"), cross, null};
+    private final Path before = path("M 16.500 5 L 7 12 L 16.500 19 Z"), after = path("M 7.500 5 L 17 12 L 7.500 19 Z"), turnIcon = path("M 8 20 L 8 4 M 4 8 L 8 4 L 12 8 M 16 4 L 16 20 M 12 16 L 16 20 L 20 16");
 
     private final Look look = new Look();
     private final Random random = new Random();
@@ -82,6 +96,16 @@ final class App extends Shell {
     private float strip0, stripMax;
     private float ll, lt, lr, lb;
 
+    // Geçmiş: bitmiş maçlar, açılan maç ve değerlendirmesi
+    private Vector pasts;
+    private Past past1;
+    private Review review;
+    private HashSet book;
+    private boolean replay, judging;
+    private int eloGain, bestAt = -1;
+    private String bestSan = "";
+    private float gl, gt, gr, gb;
+
     private String note = "";
     private float noted = 9, noteFor;
     private boolean busy, thinking;
@@ -95,6 +119,15 @@ final class App extends Shell {
         level = store.num("level", 3);
         sidePick = store.num("side", 0);
         pace = store.num("pace", 0);
+        // Bulmaca puanı 0.1.0'da 1000'den başlıyordu, artık 0'dan
+        if (store.num("zero", 0) == 0) {
+            if (store.num("rated", 0) > 0) {
+                store.put("rating", Math.max(0, store.num("rating", 1000) - 1000));
+                store.put("best", store.num("rating", 0));
+                store.put("rated", 0);
+            }
+            store.put("zero", 1);
+        }
         style();
     }
 
@@ -177,11 +210,11 @@ final class App extends Shell {
     }
 
     private void changed() {
-        if (!quiz && game != null) store.later(game.day.length() > 0 ? DAYSLOT : SLOT, game.save());
+        if (!quiz && !replay && game != null) store.later(game.day.length() > 0 ? DAYSLOT : SLOT, game.save());
     }
 
     protected void save() {
-        if (!quiz && game != null) store.save(game.day.length() > 0 ? DAYSLOT : SLOT, game.save());
+        if (!quiz && !replay && game != null) store.save(game.day.length() > 0 ? DAYSLOT : SLOT, game.save());
     }
 
     protected void discard() {
@@ -201,13 +234,18 @@ final class App extends Shell {
     private void enter(Game g, boolean puzzle) {
         stopClock();
         quiz = puzzle;
+        replay = false;
+        told = g.over();
+        set(g);
+        show(GAME);
+    }
+
+    private void set(Game g) {
         game = g;
         flip = g.level != Game.FRIEND ? g.me == 1 : set[TURN] == 1 && g.b.turn == 1;
         for (int i = 0; i < 16; i++) first[i] = 0;
         Board b = new Board(g.start);
         for (int s = 0; s < 120; s++) if ((s & 0x88) == 0) first[b.sq[s]]++;
-        told = g.over();
-        show(GAME);
     }
 
     private void begin(int level) {
@@ -228,6 +266,12 @@ final class App extends Shell {
         party = noted = 9;
         calm();
         pastPly = -1;
+        if (replay && screen != REPLAY) {
+            replay = false;
+            game = null;
+            review = null;
+        }
+        if (screen == REPLAY) live();
         if (screen == GAME && game != null) {
             live();
             go(quiz ? 650 : 300);
@@ -237,7 +281,7 @@ final class App extends Shell {
     /** Bekleyen işleri bırakır. */
     private void calm() {
         ticket++;
-        busy = thinking = false;
+        busy = thinking = judging = false;
         if (brain != null) brain.stop = true;
     }
 
@@ -320,6 +364,8 @@ final class App extends Shell {
                         if (sheet != NONE || g.over()) return;
                         if (tip) {
                             hint = m;
+                            g.helped = true;
+                            changed();
                             hintLevel = 2;
                             invalidate();
                         } else play(m, false);
@@ -366,6 +412,8 @@ final class App extends Shell {
         party = 0;
         fallen = game.winner == 2 ? 1 : 0;
         reward();
+        pasts().add(0, new Past(System.currentTimeMillis() / 60000, game.save(), ""));
+        store.later(PASTS, Past.save(pasts));
         final int kind = game.winner == 2 ? Feel.DONE : game.human(game.winner) ? Feel.WIN : Feel.ERROR;
         handler.postDelayed(new Runnable() {
             public void run() {
@@ -378,8 +426,14 @@ final class App extends Shell {
 
     /** İstatistik, puan ve rozetler; oyun bitince bir kez. */
     private void reward() {
-        wonCoins = wonBadges = 0;
+        wonCoins = wonBadges = eloGain = 0;
         if (game.level == Game.FRIEND) return;
+        if (rated()) {
+            int mine = store.num("elo", 0), n = store.num("eloGames", 0);
+            eloGain = Past.elo(mine, Brain.ELO[game.level], game.winner == 2 ? .5 : game.winner == game.me ? 1 : 0, n) - mine;
+            store.put("elo", mine + eloGain);
+            store.put("eloGames", n + 1);
+        }
         int l = game.level;
         store.add("s" + l, 1);
         if (game.winner == 2) {
@@ -399,6 +453,11 @@ final class App extends Shell {
         }
         badges();
         store.add("coins", wonCoins);
+    }
+
+    /** Elo yalnızca baştan başlayan, ipucu ve geri alma kullanılmamış maçta değişir. */
+    private boolean rated() {
+        return game.level != Game.FRIEND && game.day.length() == 0 && !game.helped;
     }
 
     private void badges() {
@@ -451,6 +510,7 @@ final class App extends Shell {
         int m = b.moves[b.n - 1];
         int gone = b.gone[b.n - 1];
         game.undo();
+        game.helped = true;
         endHint();
         live();
         slide(m, true, gone);
@@ -514,7 +574,7 @@ final class App extends Shell {
     // --- bulmaca ---
 
     private int rating() {
-        return store.num("rating", 1000);
+        return store.num("rating", 0);
     }
 
     private static int dayNumber(String day) {
@@ -628,13 +688,247 @@ final class App extends Shell {
 
     private void score(int won) {
         int r = rating(), n = store.num("rated", 0);
-        double hope = 1 / (1 + Math.pow(10, (puzzles.rating(quizId) - r) / 400.0));
-        gain = (int) Math.round((n < 15 ? 60 : 24) * (won - hope));
-        if (gain == 0) gain = won == 1 ? 1 : -1;
-        r = Math.max(400, Math.min(2900, r + gain));
+        int next = Past.elo(r, puzzles.rating(quizId), won, n);
+        if (next == r) next += won == 1 ? 1 : r > 0 ? -1 : 0;
+        gain = Math.min(2900, next) - r;
+        r += gain;
         store.put("rating", r);
         store.put("rated", n + 1);
         if (r > store.num("best", 0)) store.put("best", r);
+    }
+
+    // --- geçmiş ve değerlendirme ---
+
+    private Vector pasts() {
+        if (pasts == null) pasts = Past.load(store.load(PASTS));
+        return pasts;
+    }
+
+    private void openPast(int i, boolean judge) {
+        Game g = Game.load(((Past) pasts().get(i)).game);
+        if (g == null) return;
+        if (screen == GAME) save();
+        stopClock();
+        past1 = (Past) pasts.get(i);
+        quiz = false;
+        replay = true;
+        set(g);
+        if (g.level == Game.FRIEND) flip = false;
+        review = past1.review.length() > 0 ? Review.load(g, past1.review) : null;
+        bestAt = -1;
+        show(REPLAY);
+        if (judge && review == null) judge();
+        else if (review != null) {
+            view = 0;
+            strip0 = 0;
+        }
+    }
+
+    /** Maçı arka planda hamle hamle değerlendirir; sonuç geldikçe ekranda görünür. */
+    private void judge() {
+        if (judging || review != null && review.done()) return;
+        final Past p = past1;
+        final int mine = ++ticket;
+        final Review w = review = new Review(game);
+        final int ms = Math.max(150, Math.min(400, 24000 / w.count));
+        judging = true;
+        if (brain == null) brain = new Brain();
+        final Brain e = brain;
+        e.stop = true;
+        final Runnable draw = new Runnable() {
+            public void run() {
+                if (mine != ticket) return;
+                if (w.done()) {
+                    judging = false;
+                    p.review = w.save();
+                    store.later(PASTS, Past.save(pasts));
+                    feel.play(Feel.DONE);
+                    if (sheet == NONE) open(REPORT);
+                }
+                invalidate();
+            }
+        };
+        new Thread(null, new Runnable() {
+            public void run() {
+                synchronized (e) {
+                    if (mine != ticket) return;
+                    if (book == null) book = Review.book(new String(asset("acilis.bin")));
+                    e.stop = false;
+                    while (mine == ticket && !w.done() && w.step(e, book, ms)) handler.post(draw);
+                }
+            }
+        }, "degerlendirme", 512 * 1024).start();
+    }
+
+    /** Oynanan hamlenin yerine en iyisinin yazımı; hamle zaten en iyiyse boş. */
+    private String better(int ply) {
+        if (bestAt != ply) {
+            bestAt = ply;
+            bestSan = review.best[ply] == game.b.moves[ply] ? "" : game.at(ply).san(review.best[ply]);
+        }
+        return bestSan;
+    }
+
+    /** Gösterilen hamlenin kalitesi; değerlendirilmediyse -1. */
+    private int quality() {
+        return replay && review != null && view > 0 && view <= review.n ? review.kind[view - 1] : -1;
+    }
+
+    private void mark(int k, float x, float y, float z) {
+        box(x - z / 2, y - z / 2, x + z / 2, y + z / 2, z * .3f, TONE[k]);
+        if (SIGN[k] != null) text(SIGN[k], x, y, z * .68f, 0xFFFFFFFF, CENTER, bold, z * .84f);
+        else icon(glyph[k], x, y, z * .76f, 0xFFFFFFFF);
+    }
+
+    /** Geçmiş: en yeni maç üstte. */
+    private void history() {
+        float l = column(520f), rr = x0 + x1 - l, y = page(60 * dp), rh = 68 * dp;
+        Vector v = pasts();
+        int n = v.size();
+        if (n == 0) paragraph(t("noGames"), l + 4 * dp, y + 10 * dp, rr - l - 8 * dp, 17 * dp, muted, true);
+        else box(l, y, rr, y + rh * n, 16 * dp, tile);
+        DateFormat df = DateFormat.getDateInstance(DateFormat.MEDIUM, new Locale(tongue().substring(0, 2)));
+        for (int i = 0; i < n; i++, y += rh) {
+            if (y + rh < y0 || y > getHeight() + rh) continue;
+            Past p = (Past) v.get(i);
+            float m = y + rh / 2, x = l + 14 * dp, z = 36 * dp;
+            if (pressed(OPEN, i)) box(l, y, rr, y + rh, 16 * dp, mix(tile, ink, .08f));
+            if (i > 0) rule(l, y, rr);
+            boolean two = p.level == Game.FRIEND, draw = p.winner == 2;
+            box(x, m - z / 2, x + z, m + z / 2, 10 * dp, draw ? 0xFF7D8A96 : two ? light ? bg : plate() : p.winner == p.me ? GREEN : RED);
+            if (draw) text("=", x + z / 2, m, 24 * dp, 0xFFFFFFFF, CENTER, bold, 0);
+            else if (two) look.man(canvas, worn[MAN], Board.KING | p.winner << 3, x + z / 2, m, 31 * dp, 255);
+            else icon(p.winner == p.me ? check : cross, x + z / 2, m, 24 * dp, 0xFFFFFFFF);
+            int acc = p.accuracy(two ? 0 : p.me);
+            float side = 26 * dp;
+            arrow(ahead, rr - 18 * dp, m, 18 * dp, muted);
+            if (acc >= 0) side += text(two ? acc + "% " + p.accuracy(1) + "%" : acc + "%", rr - 32 * dp, m, 16 * dp, mine, RIGHT, bold, 90 * dp) + 12 * dp;
+            x += z + 12 * dp;
+            text(two ? t("two") : bot(p.level), x, m - 12 * dp, 17 * dp, ink, LEFT, normal, rr - x - side);
+            text(df.format(new Date(p.when * 60000)) + " · " + t("why" + p.why) + " · " + t("moves") + ": " + (p.moves + 1) / 2, x, m + 12 * dp, 13 * dp, muted, LEFT, normal, rr - x - side);
+            hit(l, y, rr, y + rh, OPEN, i, false);
+        }
+        endPage(y, t("history"));
+    }
+
+    /** Hamlenin kalitesi ve daha iyisi; değerlendirilmemiş maçta başlatma düğmesi. */
+    private void verdict(float l, float t, float r, float b) {
+        float m = (t + b) / 2, x = l;
+        if (review == null) {
+            button(l, t, r, b, t("review"), null, JUDGE, 0, true);
+            return;
+        }
+        int k = quality();
+        if (k < 0) {
+            box(l, t, r, b, 12 * dp, tile);
+            if (judging) {
+                int part = review.n * 100 / review.count;
+                float w = text(part + "%", r - 12 * dp, m - 4 * dp, 17 * dp, mine, RIGHT, bold, 0);
+                text(t("review"), l + 12 * dp, m - 4 * dp, 17 * dp, ink, LEFT, normal, r - l - w - 36 * dp);
+                box(l + 12 * dp, b - 9 * dp, r - 12 * dp, b - 5 * dp, 2 * dp, mix(tile, line, .8f));
+                box(l + 12 * dp, b - 9 * dp, l + 12 * dp + Math.max(4 * dp, (r - l - 24 * dp) * part / 100), b - 5 * dp, 2 * dp, accent);
+            } else {
+                float w = text(review.accuracy(0) + "% – " + review.accuracy(1) + "%", r - 12 * dp, m, 17 * dp, mine, RIGHT, bold, 0);
+                text(t("accuracy"), l + 12 * dp, m, 17 * dp, ink, LEFT, normal, r - l - w - 36 * dp);
+            }
+            return;
+        }
+        box(l, t, r, b, 12 * dp, mix(tile, TONE[k], light ? .16f : .24f));
+        mark(k, l + 24 * dp, m, 30 * dp);
+        x += 48 * dp;
+        String best = k <= Review.GREAT ? "" : better(view - 1);
+        float room = r - x - 10 * dp;
+        // Dar sütunda iki satır
+        boolean two = r - l < 300 * dp && best.length() > 0;
+        if (best.length() > 0) {
+            if (two) text(t("q2") + ":  " + best, x, m + 10 * dp, 14 * dp, muted, LEFT, normal, room);
+            else room -= text(t("q2") + ":  " + best, r - 12 * dp, m, 15 * dp, muted, RIGHT, normal, room * .5f) + 14 * dp;
+        }
+        text(t("q" + k), x, two ? m - 9 * dp : m, 18 * dp, ink, LEFT, bold, room);
+    }
+
+    /** Üstünlüğün gidişi: yukarısı beyazın. Dokununca o hamleye gider. */
+    private void graph(float l, float t, float r, float b) {
+        gl = l;
+        gt = t;
+        gr = r;
+        gb = b;
+        if (b - t < 30 * dp || review == null) {
+            gr = l;
+            return;
+        }
+        box(l, t, r, b, 10 * dp, 0xFF55565F);
+        float w = r - l - 12 * dp, h = b - t, x = l + 6 * dp, step = w / review.count;
+        Path p = new Path();
+        p.moveTo(x, b - 4 * dp);
+        for (int i = 0; i <= review.n; i++) p.lineTo(x + step * i, level(i, t, h));
+        p.lineTo(x + step * review.n, b - 4 * dp);
+        p.close();
+        if (review.n > 0) {
+            paint.setColor(0xFFEDEDF0);
+            canvas.drawPath(p, paint);
+        }
+        paint.setColor(0x80808088);
+        canvas.drawRect(x, (t + b) / 2 - .5f * dp, x + w, (t + b) / 2 + .5f * dp, paint);
+        for (int i = 1; i <= review.n; i++) {
+            int k = review.kind[i - 1];
+            if (k > Review.GREAT && k != Review.MISTAKE && k < Review.MISSED_WIN) continue;
+            paint.setColor(TONE[k]);
+            canvas.drawCircle(x + step * i, level(i, t, h), 3.5f * dp, paint);
+        }
+        if (view <= review.n) {
+            paint.setColor(accent);
+            canvas.drawRect(x + step * view - dp, t + 3 * dp, x + step * view + dp, b - 3 * dp, paint);
+        }
+    }
+
+    private float level(int i, float t, float h) {
+        return t + 5 * dp + (h - 10 * dp) * (float) (1 - Review.hope(review.cp[i]));
+    }
+
+    /** Değerlendirmenin özeti: iki tarafın isabeti ve her kaliteden kaç hamlesi var. */
+    private void report(float l, float y, float r, float h, boolean tight) {
+        if (review == null) return;
+        float c = (l + r) / 2, w = r - l, top = 34 * dp, bh = (tight ? 42 : 54) * dp;
+        for (int s = 0; s < 2; s++) {
+            float a = s == 0 ? l : c + 5 * dp, e = s == 0 ? c - 5 * dp : r, m = y + top + 24 * dp;
+            box(a, m - 24 * dp, e, m + 24 * dp, 12 * dp, tile);
+            box(a + 8 * dp, m - 17 * dp, a + 42 * dp, m + 17 * dp, 10 * dp, plate());
+            look.man(canvas, worn[MAN], Board.KING | s << 3, a + 25 * dp, m, 29 * dp, 255);
+            float v = text(review.accuracy(s) + "%", e - 10 * dp, m, 22 * dp, mine, RIGHT, bold, 0);
+            text(player(s), a + 50 * dp, m, 15 * dp, ink, LEFT, normal, e - a - v - 66 * dp);
+        }
+        text(t("accuracy"), l + 4 * dp, y + 14 * dp, 20 * dp, ink, LEFT, bold, w - 8 * dp);
+        y += top + 56 * dp;
+        int cols = tight ? 2 : 1, rows = Review.KINDS / cols;
+        float rh = (h - top - 56 * dp - bh - 10 * dp) / rows, cw = tight ? (w - 16 * dp) / 2 : w;
+        float f = Math.min(17 * dp, rh * .62f), z = Math.min(25 * dp, rh - 3 * dp), most = 0;
+        for (int k = 0; k < Review.KINDS; k++) most = Math.max(most, width(t("q" + k), f, normal));
+        most = Math.min(most, cw - 88 * dp - z);
+        for (int k = 0; k < Review.KINDS; k++) {
+            float a = l + k / rows * (cw + 16 * dp), m = y + (k % rows + .5f) * rh, x = a + (cw - most - z - 8 * dp) / 2;
+            int p = review.total(0, k), q = review.total(1, k);
+            text("" + p, a + 20 * dp, m, f, p == 0 ? muted : ink, CENTER, p == 0 ? normal : bold, 0);
+            text("" + q, a + cw - 20 * dp, m, f, q == 0 ? muted : ink, CENTER, q == 0 ? normal : bold, 0);
+            mark(k, x + z / 2, m, z);
+            text(t("q" + k), x + z + 8 * dp, m, f, ink, LEFT, normal, most);
+        }
+        y += rows * rh + 10 * dp;
+        button(l, y, r, y + bh, t("next"), null, CLOSE, 0, true);
+    }
+
+    protected boolean goBack() {
+        if (screen != REPLAY || sheet != NONE) return super.goBack();
+        show(PAST);
+        return true;
+    }
+
+    protected void extras() {
+        if (screen != REPLAY || game == null) return;
+        slot(1, 5, turnIcon, true, false, FLIP, 0);
+        slot(2, 5, before, view > 0, false, PREV, 0);
+        slot(3, 5, after, view < game.b.n, false, NEXT, 0);
+        slot(4, 5, bars, review != null && !judging, false, SHEET, REPORT);
     }
 
     // --- günün oyunu ---
@@ -657,11 +951,13 @@ final class App extends Shell {
         float w = x1 - x0, h = y1 - y0, pad = 7 * dp;
         wide = side || w > h * 1.05f;
         panel = wide ? Math.max(176 * dp, Math.min(330 * dp, w * .32f)) : 0;
-        float top = wide ? 0 : 50 * dp, low = wide ? 0 : (quiz ? 128 : 50 + 48) * dp;
+        float top = wide ? 0 : 50 * dp, low = wide ? 0 : (quiz ? 128 : replay ? 50 + 48 + 50 : 50 + 48) * dp;
         u = Math.min((w - panel - 2 * pad - 2 * dp) / 8, (h - top - low - 2 * pad - 4 * dp) / 8);
         u = Math.min(u, 104 * dp);
         bl = Math.round(x0 + (w - panel - 8 * u) / 2);
         float spare = h - top - low - 8 * u - 2 * pad;
+        // Yer kalırsa altına üstünlük çizgisi sığar
+        if (replay && !wide && spare > 46 * dp) spare -= Math.min(90 * dp, spare);
         bt = Math.round(y0 + top + pad + spare / 2);
         // Geniş ekranda tahta ile yan sütun birlikte ortalanır
         if (wide) bl = Math.round(Math.max(x0 + pad, x0 + (w - 8 * u - panel - 18 * dp) / 2));
@@ -691,6 +987,10 @@ final class App extends Shell {
 
     private boolean inGame() {
         return screen == GAME && sheet == NONE && game != null;
+    }
+
+    private boolean replaying() {
+        return screen == REPLAY && sheet == NONE && game != null;
     }
 
     private boolean own(int s) {
@@ -742,7 +1042,7 @@ final class App extends Shell {
                 lastX = now;
                 invalidate();
             } else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) {
-                if (!dragging && a == MotionEvent.ACTION_UP && inGame()) {
+                if (!dragging && a == MotionEvent.ACTION_UP && (inGame() || replaying())) {
                     int i = moveAt(x, y);
                     if (i > 0) seek(i);
                 }
@@ -751,8 +1051,19 @@ final class App extends Shell {
             return true;
         }
         if (!holding) {
-            if (a == MotionEvent.ACTION_DOWN && inGame()) {
+            if (a == MotionEvent.ACTION_DOWN && replaying() && review != null && x >= gl && x < gr && y >= gt && y < gb) {
+                feel.wake();
+                seek(Math.round((x - gl - 6 * dp) / (gr - gl - 12 * dp) * game.b.n));
+                return true;
+            }
+            if (a == MotionEvent.ACTION_DOWN && (inGame() || replaying())) {
                 if (find(x, y) >= 0) {
+                    if (replay) {
+                        // Tahtanın sağına dokununca sonraki, soluna dokununca önceki hamle
+                        feel.wake();
+                        seek(view + (x > bl + 4 * u ? 1 : -1));
+                        return true;
+                    }
                     feel.wake();
                     keys = false;
                     holding = true;
@@ -842,6 +1153,13 @@ final class App extends Shell {
 
     protected boolean key(int code, KeyEvent e) {
         if (code == KeyEvent.KEYCODE_BACK) return goBack();
+        if (replaying()) {
+            if (code == KeyEvent.KEYCODE_COMMA) seek(view - 1);
+            else if (code == KeyEvent.KEYCODE_PERIOD) seek(view + 1);
+            else if (code == KeyEvent.KEYCODE_F) flip = !flip;
+            else return false;
+            return true;
+        }
         if (!inGame()) return false;
         switch (code) {
             case KeyEvent.KEYCODE_Z: undo(); return true;
@@ -891,7 +1209,7 @@ final class App extends Shell {
             case HINT: hint(); break;
             case FLIP:
                 flip = !flip;
-                closeSheet();
+                if (sheet != NONE) closeSheet();
                 break;
             case RESIGN:
                 sheet = NONE;
@@ -913,6 +1231,11 @@ final class App extends Shell {
                 release(a);
                 break;
             case PROMOTE: promote(a); break;
+            case OPEN: openPast(a, false); break;
+            case JUDGE:
+                if (screen == GAME) openPast(0, true);
+                else judge();
+                break;
         }
         invalidate();
     }
@@ -923,6 +1246,11 @@ final class App extends Shell {
         if (s == HOME) home();
         else if (s == GAME) table();
         else if (s == STATS) stats();
+        else if (s == PAST) history();
+        else if (s == REPLAY) {
+            unmirror();
+            table();
+        }
         else how();
     }
 
@@ -944,8 +1272,8 @@ final class App extends Shell {
         float cw = Math.min(420 * dp, (wide ? w / 2 : w) - 40 * dp);
         float mid = wide ? x0 + w * .75f : x0 + w / 2, l = mid - cw / 2, r = mid + cw / 2;
         boolean res = resumable();
-        int n = res ? 4 : 3;
-        float bh = Math.min(58 * dp, h * (wide ? .14f : .085f) + 10 * dp), step = bh + 10 * dp;
+        int n = res ? 5 : 4;
+        float bh = Math.min(Math.min(58 * dp, h * (wide ? .14f : .085f) + 10 * dp), (h - 14 * dp) / n - 10 * dp), step = bh + 10 * dp;
         float top = y1 - (wide ? Math.max(12 * dp, (h - step * n) / 2) : 20 * dp) - step * n + 10 * dp;
         float ax = wide ? x0 + w * .27f : mid, ah = wide ? h : top - y0, k = Math.min(Math.min(58 * dp, ah / 6.1f), (wide ? w / 2 : w) / 7f);
         float ay = y0 + (ah - k * 5.3f) / 2;
@@ -964,6 +1292,8 @@ final class App extends Shell {
         button(l, y, r, y + bh, t("puzzles"), "" + rating(), SHEET, PUZZLES, false);
         y += step;
         button(l, y, r, y + bh, t("daily"), (solved(0) ? 1 : 0) + (solved(1) ? 1 : 0) + "/2", SHEET, DAILY, false);
+        y += step;
+        button(l, y, r, y + bh, t("history"), pasts().size() > 0 ? "" + pasts.size() : "", GO, PAST, false);
     }
 
     private void paintField() {
@@ -992,8 +1322,9 @@ final class App extends Shell {
         // Son hamle ve seçili kare
         if (view > 0) {
             int m = game.b.moves[view - 1];
-            fill(Board.from(m), 0x80000000 | SEEN & 0xFFFFFF);
-            fill(Board.to(m), 0xA0000000 | SEEN & 0xFFFFFF);
+            int k = quality(), tint = (k < 0 ? SEEN : TONE[k]) & 0xFFFFFF;
+            fill(Board.from(m), 0x80000000 | tint);
+            fill(Board.to(m), 0xA0000000 | tint);
             if (set[BLIND] > 0) for (int i = 0; i < 2; i++) {
                 int s = i == 0 ? Board.from(m) : Board.to(m);
                 frame(sx(s) - .48f * u, sy(s) - .48f * u, sx(s) + .48f * u, sy(s) + .48f * u, .1f * u, .05f * u, 0xFF1B1B1D);
@@ -1013,8 +1344,15 @@ final class App extends Shell {
         if (hint != 0) fill(Board.from(hint), 0xB0000000 | accent & 0xFFFFFF);
         fly = run(fly, .17f);
         men(b);
-        if (hintLevel == 2) arrow(Board.from(hint), Board.to(hint));
+        if (hintLevel == 2) arrow(Board.from(hint), Board.to(hint), accent);
         if (sel >= 0 && free() && set[LIT] == 1) ways();
+        if (quality() >= 0) {
+            int k = quality(), s = Board.to(game.b.moves[view - 1]), m = review.best[view - 1];
+            if (k >= Review.INACCURACY) arrow(Board.from(m), Board.to(m), TONE[Review.BEST]);
+            float z = .42f * u;
+            // Köşeye konan işaret tahtadan taşmasın
+            mark(k, Math.min(sx(s) + .4f * u, bl + 8 * u - z * .42f), Math.max(sy(s) - .4f * u, bt + z * .42f), z);
+        }
         if (markAt >= 0) badge(sx(markAt) + .36f * u, sy(markAt) - .36f * u, .23f * u, markGood);
         if (dragging && sel >= 0 && !rolling) {
             int s = find(atX, atY);
@@ -1104,7 +1442,7 @@ final class App extends Shell {
     }
 
     /** İpucu oku. */
-    private void arrow(int a, int z) {
+    private void arrow(int a, int z, int color) {
         float x = sx(a), y = sy(a), dx = sx(z) - x, dy = sy(z) - y, n = (float) Math.sqrt(dx * dx + dy * dy);
         dx /= n;
         dy /= n;
@@ -1118,7 +1456,7 @@ final class App extends Shell {
         p.lineTo(hx + dy * w, hy - dx * w);
         p.lineTo(x + dx * .3f * u + dy * w, y + dy * .3f * u - dx * w);
         p.close();
-        paint.setColor(0xD0000000 | mix(accent, 0xFF000000, .12f) & 0xFFFFFF);
+        paint.setColor(0xD0000000 | mix(color, 0xFF000000, .12f) & 0xFFFFFF);
         canvas.drawPath(p, paint);
     }
 
@@ -1163,7 +1501,14 @@ final class App extends Shell {
             row(b, low ^ 1, l, top + 25 * dp, r);
             row(b, low, l, end - 25 * dp, r);
             unmirror();
-            moves(l, top + 56 * dp, r, end - 56 * dp);
+            if (replay) {
+                float room = end - top - 112 * dp, g = room > 210 * dp ? 70 * dp : 0;
+                mirror((l + r) / 2);
+                verdict(l, top + 56 * dp, r, top + 104 * dp);
+                unmirror();
+                moves(l, top + 110 * dp, r, end - 56 * dp - (g > 0 ? g + 6 * dp : 0));
+                graph(l, end - 56 * dp - g, r, end - 56 * dp);
+            } else moves(l, top + 56 * dp, r, end - 56 * dp);
             return;
         }
         float l = Math.max(x0 + 10 * dp, bl), r = x0 + x1 - l;
@@ -1171,20 +1516,28 @@ final class App extends Shell {
         row(b, low ^ 1, l, bt - 7 * dp - 25 * dp, r);
         row(b, low, l, bt + 8 * u + 7 * dp + 25 * dp, r);
         unmirror();
-        moves(l, bt + 8 * u + 7 * dp + 52 * dp, r, bt + 8 * u + 7 * dp + 92 * dp);
+        float y = bt + 8 * u + 7 * dp + 52 * dp;
+        if (replay) {
+            mirror((l + r) / 2);
+            verdict(l, y, r, y + 44 * dp);
+            unmirror();
+            y += 50 * dp;
+        }
+        moves(l, y, r, y + 40 * dp);
+        if (replay) graph(l, y + 46 * dp, r, Math.min(y + 124 * dp, y1 - 6 * dp));
     }
 
     /** Oyuncu: şahı, adı, aldığı taşlar, saati. */
     private void row(Board b, int s, float l, float y, float r) {
         boolean on = !game.over() && game.b.turn == s;
         // Dar sütunda saat ile ad sığsın diye şah çizilmez
-        boolean slim = game.base > 0 && r - l < 200 * dp;
+        boolean timed = game.base > 0 && !replay, slim = timed && r - l < 200 * dp;
         float right = r, x = l + (slim ? 2 : 45) * dp;
         if (!slim) {
             box(l, y - 18 * dp, l + 36 * dp, y + 18 * dp, 10 * dp, on ? accent : plate());
             look.man(canvas, worn[MAN], Board.KING | s << 3, l + 18 * dp, y, 31 * dp, 255);
         }
-        if (game.base > 0) {
+        if (timed) {
             long ms = game.left[s];
             float w = (slim ? 70 : 84) * dp;
             boolean short_ = ms < 20000;
@@ -1198,6 +1551,11 @@ final class App extends Shell {
             }
             right -= 40 * dp;
         }
+        if (replay && review != null && review.done()) right -= text(review.accuracy(s) + "%", r, y, 20 * dp, mine, RIGHT, bold, 0) + 10 * dp;
+        else if (replay && game.winner == s) {
+            icon(check, r - 14 * dp, y, 24 * dp, GREEN);
+            right -= 34 * dp;
+        }
         int[] now = new int[16];
         for (int i = 0; i < 120; i++) if ((i & 0x88) == 0) now[b.sq[i]]++;
         int o = (s ^ 1) << 3, total = 0;
@@ -1206,6 +1564,7 @@ final class App extends Shell {
         for (int k = 1; k < 6; k++) total += Math.max(0, first[k | o] - now[k | o]);
         String name = player(s);
         if (!slim && game.level != Game.FRIEND && s != game.me) name = bot(game.level);
+        if (!replay && game.level != Game.FRIEND && s == game.me && game.day.length() == 0) name += " (" + store.num("elo", 0) + ")";
         text(name, x, total > 0 ? y - 9 * dp : y, 17 * dp, ink, LEFT, on ? bold : normal, right - x);
         if (total == 0) return;
         float step = Math.min(11 * dp, (right - x - 30 * dp) / total);
@@ -1220,8 +1579,13 @@ final class App extends Shell {
         return light ? tile : 0xFF8D8F99;
     }
 
-    private static final float CELL = 76, LINE = 32;
+    private static final float LINE = 32;
     private int ahead0;
+
+    /** Değerlendirmede hamlenin yanına kalite işareti de sığar. */
+    private float cell() {
+        return replay && review != null ? 94 : 76;
+    }
 
     /** Hamle listesi: dik ekranda yana, geniş ekranda aşağı kayar. Taşlar harfle değil resmiyle yazılır. */
     private void moves(float l, float t, float r, float b) {
@@ -1237,7 +1601,7 @@ final class App extends Shell {
         ahead0 = start.n % 2 == start.turn ? 0 : 1;
         int n = start.n, pairs = (n + ahead0 + 1) / 2, number = start.full - (n + ahead0) / 2;
         if (n > 0 || wide) box(l, t, r, b, 12 * dp, tile);
-        float num = 30 * dp, cell = wide ? (r - l - num - 12 * dp) / 2 : CELL * dp, pair = num + 2 * cell;
+        float num = 30 * dp, cell = wide ? (r - l - num - 12 * dp) / 2 : cell() * dp, pair = num + 2 * cell;
         stripMax = Math.max(0, wide ? pairs * LINE * dp + 8 * dp - (b - t) : pairs * pair + 12 * dp - (r - l));
         strip0 = Math.max(0, Math.min(stripMax, strip0));
         canvas.save();
@@ -1252,7 +1616,8 @@ final class App extends Shell {
                 float a = x + num + j * cell;
                 boolean on = ply + 1 == view;
                 if (on) box(a, y - 15 * dp, a + cell - 3 * dp, y + 15 * dp, 8 * dp, accent);
-                san(game.san[ply], j, a + 7 * dp, y, on ? onAccent : ink, cell - 12 * dp);
+                san(game.san[ply], j, a + 7 * dp, y, on ? onAccent : ink, cell - (replay && review != null ? 30 : 12) * dp);
+                if (replay && review != null && ply < review.n) mark(review.kind[ply], a + cell - 15 * dp, y, 17 * dp);
             }
         }
         canvas.restore();
@@ -1279,7 +1644,7 @@ final class App extends Shell {
     }
 
     private int moveAt(float x, float y) {
-        float num = 30 * dp, cell = wide ? (lr - ll - num - 12 * dp) / 2 : CELL * dp, pair = num + 2 * cell;
+        float num = 30 * dp, cell = wide ? (lr - ll - num - 12 * dp) / 2 : cell() * dp, pair = num + 2 * cell;
         float a = x - ll - 6 * dp + (wide ? 0 : strip0);
         int i = wide ? (int) ((y - lt - 4 * dp + strip0) / (LINE * dp)) : (int) (a / pair);
         float in = wide ? a : a - i * pair;
@@ -1290,7 +1655,7 @@ final class App extends Shell {
     /** Gösterilen hamle listede görünür kalsın. */
     private void keep() {
         if (lr <= ll) return;
-        float pair = wide ? LINE * dp : (30 + 2 * CELL) * dp, room = wide ? lb - lt : lr - ll, at = Math.max(0, view - 1 + ahead0) / 2 * pair;
+        float pair = wide ? LINE * dp : (30 + 2 * cell()) * dp, room = wide ? lb - lt : lr - ll, at = Math.max(0, view - 1 + ahead0) / 2 * pair;
         if (at < strip0) strip0 = at;
         else if (at + pair + 10 * dp > strip0 + room) strip0 = at + pair + 10 * dp - room;
     }
@@ -1363,9 +1728,10 @@ final class App extends Shell {
             case MENU: return 44 * dp + rows(menuRows(), full - 44 * dp);
             case DAILY: return 44 * dp + rows(2, full - 44 * dp);
             case PUZZLES: return 44 * dp + rows(4, full - 44 * dp);
+            case REPORT: return Math.min(full, (tight(full) ? 300 : 530) * dp);
             default: {
                 float extra = (168 + 26 * bits(wonBadges)) * dp;
-                return extra + rows(2, full - extra);
+                return extra + rows(tight(full) ? 2 : 3, full - extra);
             }
         }
     }
@@ -1376,12 +1742,18 @@ final class App extends Shell {
             fresh(l, y, r, h, tight(full));
             return;
         }
+        if (sheet == REPORT) {
+            report(l, y, r, h, tight(full));
+            return;
+        }
         if (sheet == WON) {
-            float extra = (168 + 26 * bits(wonBadges)) * dp, bh = row(2, full - extra);
+            boolean tight = tight(full);
+            float extra = (168 + 26 * bits(wonBadges)) * dp, bh = row(tight ? 2 : 3, full - extra);
             text(game.winner == 2 ? t("draw") : t("winner", player(game.winner), ""), c, y + 18 * dp, 28 * dp, ink, CENTER, bold, r - l);
             text(t("why" + game.why), c, y + 48 * dp, 16 * dp, muted, CENTER, normal, r - l);
             String n = "" + (game.b.n + 1) / 2;
             if (game.day.length() > 0) figures(new String[] {n, "" + streak(), "+" + wonCoins}, new String[] {t("moves"), t("streak"), t("coins")}, 2, 1, l, y + 88 * dp, r);
+            else if (rated()) figures(new String[] {n, "" + store.num("elo", 0), "+" + wonCoins}, new String[] {t("moves"), "Elo " + (eloGain < 0 ? "" : "+") + eloGain, t("coins")}, 2, 1, l, y + 88 * dp, r);
             else figures(new String[] {n, "+" + wonCoins}, new String[] {t("moves"), t("coins")}, 1, -1, l, y + 88 * dp, r);
             float yy = y + 148 * dp;
             for (int i = 0; i < BADGES; i++) if ((wonBadges >> i & 1) != 0) {
@@ -1389,10 +1761,14 @@ final class App extends Shell {
                 yy += 26 * dp;
             }
             y += extra;
+            // Yatık telefonda ilk iki düğme yan yana
+            float e = tight ? c - 5 * dp : r;
             if (game.day.length() > 0) {
-                if (solved(1)) button(l, y, r, y + bh, t("home"), null, GO, HOME, true);
-                else button(l, y, r, y + bh, t("restart"), null, DAY, 1, true);
-            } else button(l, y, r, y + bh, t("again"), null, AGAIN, 0, true);
+                if (solved(1)) button(l, y, e, y + bh, t("home"), null, GO, HOME, true);
+                else button(l, y, e, y + bh, t("restart"), null, DAY, 1, true);
+            } else button(l, y, e, y + bh, t("again"), null, AGAIN, 0, true);
+            if (!tight) y += bh + 10 * dp;
+            button(tight ? c + 5 * dp : l, y, r, y + bh, t("review"), null, JUDGE, 0, false);
             y += bh + 10 * dp;
             button(l, y, c - 5 * dp, y + bh, t("moves"), null, LOOK, 0, false);
             button(c + 5 * dp, y, r, y + bh, t("home"), null, GO, HOME, false);
@@ -1510,6 +1886,10 @@ final class App extends Shell {
             played += store.num("s" + i, 0);
             won += store.num("w" + i, 0);
         }
+        box(l, y, rr, y + 64 * dp, 16 * dp, tile);
+        float ew = text("" + store.num("elo", 0), rr - 18 * dp, y + 32 * dp, 30 * dp, mine, RIGHT, bold, 0);
+        text("Elo", l + 18 * dp, y + 32 * dp, 20 * dp, ink, LEFT, bold, w - ew - 50 * dp);
+        y += 74 * dp;
         box(l, y, rr, y + 84 * dp, 16 * dp, tile);
         figures(new String[] {"" + played, (played == 0 ? 0 : won * 100 / played) + "%", "" + store.num("series", 0), "" + store.num("longest", 0)}, new String[] {t("games"), t("rate"), t("series"), t("longest")}, -1, -1, l, y + 32 * dp, rr);
         y += 94 * dp;
