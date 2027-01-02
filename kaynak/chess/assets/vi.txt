@@ -1,3 +1,4 @@
+name=Cờ vua
 play=Chơi
 resume=Tiếp tục
 settings=Cài đặt

@@ -1,3 +1,4 @@
+name=หมากรุก
 play=เล่น
 resume=เล่นต่อ
 settings=การตั้งค่า

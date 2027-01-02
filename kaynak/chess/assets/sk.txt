@@ -1,3 +1,4 @@
+name=Šach
 play=Hrať
 resume=Pokračovať
 settings=Nastavenia

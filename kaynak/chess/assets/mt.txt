@@ -1,3 +1,4 @@
+name=Ċess
 play=Ilgħab
 resume=Kompli
 settings=Settings

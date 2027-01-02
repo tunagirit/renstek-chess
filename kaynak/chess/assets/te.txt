@@ -1,3 +1,4 @@
+name=చదరంగం
 play=ఆడండి
 resume=కొనసాగించు
 settings=సెట్టింగ్‌లు

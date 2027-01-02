@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.4] – 2027-01-02
+
+- The game's name is shown in each of the 82 languages
+- The name under the icon follows the phone's language
+
 ## [0.1.3] – 2027-01-02
 
 - Game review now starts at the first move instead of the last one.

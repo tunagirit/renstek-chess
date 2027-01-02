@@ -1,3 +1,4 @@
+name=Schaken
 play=Spelen
 resume=Doorgaan
 settings=Instellingen

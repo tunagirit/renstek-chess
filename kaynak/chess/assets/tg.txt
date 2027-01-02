@@ -1,3 +1,4 @@
+name=Шоҳмот
 play=Бозӣ
 resume=Идома додан
 settings=Танзимот

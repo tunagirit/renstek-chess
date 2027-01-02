@@ -1,3 +1,4 @@
+name=អុក
 play=លេង
 resume=បន្ត
 settings=ការកំណត់

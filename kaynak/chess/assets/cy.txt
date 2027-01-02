@@ -1,3 +1,4 @@
+name=Gwyddbwyll
 play=Chwarae
 resume=Parhau
 settings=Gosodiadau

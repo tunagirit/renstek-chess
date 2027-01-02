@@ -20,7 +20,7 @@ import renstek.core.Shell;
 
 /** Satrancın ekranları (Karo tasarımı). Kuralları Board, akışı Game, rakibi Brain, bulmacaları Puzzles bilir. */
 final class App extends Shell {
-    static final String VERSION = "0.1.3";
+    static final String VERSION = "0.1.4";
     private static final int NEW = 10, DAILY = 11, PUZZLES = 12, REPORT = 13;
     /** Kendi ekranları: oynanan maçlar ve bir maçın tekrarı. */
     private static final int PAST = 10, REPLAY = 11;
@@ -1297,7 +1297,7 @@ final class App extends Shell {
         if (rtl) canvas.scale(-1, 1, ax, 0);
         mini(ax - k * 3, ay, k, 6, 4, worn[BOARD], worn[MAN]);
         canvas.restore();
-        text(t("name"), ax, ay + k * 4.85f, Math.min(50 * dp, k * .95f), ink, CENTER, title, wide ? w / 2 - 40 * dp : cw);
+        text(t("name"), ax, ay + k * 4.85f, Math.min(50 * dp, k * .95f), ink, CENTER, named(t("name")), wide ? w / 2 - 40 * dp : cw);
         float y = top;
         button(l, y, r, y + bh, t("play"), null, SHEET, NEW, true);
         y += step;

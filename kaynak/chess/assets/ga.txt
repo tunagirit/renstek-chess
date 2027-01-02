@@ -1,3 +1,4 @@
+name=Ficheall
 play=Imir
 resume=Lean ar aghaidh
 settings=Socruithe

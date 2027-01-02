@@ -1,3 +1,4 @@
+name=Shah
 play=Luaj
 resume=Vazhdo
 settings=Cilësimet

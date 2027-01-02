@@ -1,3 +1,4 @@
+name=Šahs
 play=Spēlēt
 resume=Turpināt
 settings=Iestatījumi

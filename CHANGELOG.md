@@ -1,5 +1,10 @@
 # Değişiklik Günlüğü
 
+## [0.1.4] – 2027-01-02
+
+- Oyunun adı 82 dilin her birinde o dilde görünür
+- Simgenin altındaki ad telefonun dilini izler
+
 ## [0.1.3] – 2027-01-02
 
 - Maç değerlendirmesi artık son hamleden değil, ilk hamleden başlar.

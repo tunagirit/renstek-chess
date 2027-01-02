@@ -1,3 +1,4 @@
+name=Sakk
 play=Játék
 resume=Folytatás
 settings=Beállítások

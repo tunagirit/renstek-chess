@@ -1,3 +1,4 @@
+name=Escacs
 play=Juga
 resume=Continua
 settings=Configuració

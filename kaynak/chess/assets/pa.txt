@@ -1,3 +1,4 @@
+name=ਸ਼ਤਰੰਜ
 play=ਖੇਡੋ
 resume=ਜਾਰੀ ਰੱਖੋ
 settings=ਸੈਟਿੰਗਾਂ

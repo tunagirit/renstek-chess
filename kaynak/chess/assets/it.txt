@@ -1,3 +1,4 @@
+name=Scacchi
 play=Gioca
 resume=Continua
 settings=Impostazioni

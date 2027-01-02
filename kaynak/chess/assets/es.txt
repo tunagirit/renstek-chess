@@ -1,3 +1,4 @@
+name=Ajedrez
 play=Jugar
 resume=Continuar
 settings=Ajustes

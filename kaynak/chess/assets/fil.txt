@@ -1,3 +1,4 @@
+name=Chess
 play=Maglaro
 resume=Magpatuloy
 settings=Mga Setting

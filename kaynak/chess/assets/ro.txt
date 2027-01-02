@@ -1,3 +1,4 @@
+name=Șah
 play=Joacă
 resume=Continuă
 settings=Setări

@@ -1,3 +1,4 @@
+name=Échecs
 play=Jouer
 resume=Continuer
 settings=Paramètres

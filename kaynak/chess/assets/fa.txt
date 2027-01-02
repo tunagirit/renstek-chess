@@ -1,3 +1,4 @@
+name=شطرنج
 play=بازی
 resume=ادامه
 settings=تنظیمات

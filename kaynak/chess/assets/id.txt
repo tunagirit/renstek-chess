@@ -1,3 +1,4 @@
+name=Catur
 play=Main
 resume=Lanjutkan
 settings=Setelan

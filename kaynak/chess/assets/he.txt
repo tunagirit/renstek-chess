@@ -1,3 +1,4 @@
+name=שחמט
 play=שחק
 resume=המשך
 settings=הגדרות

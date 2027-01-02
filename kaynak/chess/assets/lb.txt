@@ -1,3 +1,4 @@
+name=Schach
 play=Spillen
 resume=Weiderspillen
 settings=Astellungen

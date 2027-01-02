@@ -1,3 +1,4 @@
+name=Шахи
 play=Грати
 resume=Продовжити
 settings=Налаштування

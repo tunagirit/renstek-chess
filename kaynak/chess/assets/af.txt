@@ -1,3 +1,4 @@
+name=Skaak
 play=Speel
 resume=Gaan voort
 settings=Instellings

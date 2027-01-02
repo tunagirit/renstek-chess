@@ -1,3 +1,4 @@
+name=Skák
 play=Spila
 resume=Halda áfram
 settings=Stillingar

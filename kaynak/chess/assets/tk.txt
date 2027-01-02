@@ -1,3 +1,4 @@
+name=Küşt
 play=Oýna
 resume=Dowam et
 settings=Sazlamalar

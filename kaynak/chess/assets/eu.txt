@@ -1,3 +1,4 @@
+name=Xakea
 play=Jokatu
 resume=Jarraitu
 settings=Ezarpenak

@@ -1,3 +1,4 @@
+name=Sataranji
 play=Cheza
 resume=Endelea
 settings=Mipangilio

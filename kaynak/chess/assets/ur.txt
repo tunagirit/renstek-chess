@@ -1,3 +1,4 @@
+name=شطرنج
 play=کھیلیں
 resume=جاری رکھیں
 settings=ترتیبات

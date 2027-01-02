@@ -1,3 +1,4 @@
+name=Schach
 play=Spielen
 resume=Fortsetzen
 settings=Einstellungen

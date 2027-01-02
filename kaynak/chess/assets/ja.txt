@@ -1,3 +1,4 @@
+name=チェス
 play=プレイ
 resume=続ける
 settings=設定

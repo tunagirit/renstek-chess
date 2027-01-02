@@ -1,3 +1,4 @@
+name=Шахмат
 play=Играй
 resume=Продължи
 settings=Настройки

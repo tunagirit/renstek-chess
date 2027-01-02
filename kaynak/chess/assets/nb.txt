@@ -1,3 +1,4 @@
+name=Sjakk
 play=Spill
 resume=Fortsett
 settings=Innstillinger

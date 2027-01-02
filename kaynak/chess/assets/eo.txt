@@ -1,3 +1,4 @@
+name=Ŝako
 play=Ludi
 resume=Daŭrigi
 settings=Agordoj

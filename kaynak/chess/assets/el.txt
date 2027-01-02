@@ -1,3 +1,4 @@
+name=Σκάκι
 play=Παίξε
 resume=Συνέχεια
 settings=Ρυθμίσεις

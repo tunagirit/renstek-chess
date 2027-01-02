@@ -1,3 +1,4 @@
+name=Szachy
 play=Graj
 resume=Kontynuuj
 settings=Ustawienia

@@ -1,3 +1,4 @@
+name=شطرنج
 play=العب
 resume=متابعة
 settings=الإعدادات

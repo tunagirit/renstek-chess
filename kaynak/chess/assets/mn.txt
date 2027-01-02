@@ -1,3 +1,4 @@
+name=Шатар
 play=Тоглох
 resume=Үргэлжлүүлэх
 settings=Тохиргоо

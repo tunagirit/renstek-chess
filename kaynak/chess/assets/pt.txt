@@ -1,3 +1,4 @@
+name=Xadrez
 play=Jogar
 resume=Continuar
 settings=Definições
