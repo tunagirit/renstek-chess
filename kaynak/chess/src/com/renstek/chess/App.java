@@ -20,7 +20,7 @@ import renstek.core.Shell;
 
 /** Satrancın ekranları (Karo tasarımı). Kuralları Board, akışı Game, rakibi Brain, bulmacaları Puzzles bilir. */
 final class App extends Shell {
-    static final String VERSION = "0.1.1";
+    static final String VERSION = "0.1.2";
     private static final int NEW = 10, DAILY = 11, PUZZLES = 12, REPORT = 13;
     /** Kendi ekranları: oynanan maçlar ve bir maçın tekrarı. */
     private static final int PAST = 10, REPLAY = 11;
@@ -37,6 +37,7 @@ final class App extends Shell {
     private static final int[] REWARD = {0, 10, 10, 15, 20, 25, 35, 45, 60};
     private static final int BADGES = 10, DAYLEVEL = 5;
     private static final int[] KINDS = {Puzzles.MATES, Puzzles.TACTIC, Puzzles.MATE1, Puzzles.MATE2, Puzzles.MATE3, Puzzles.ENDING};
+    private static final int SHORT = 20000;
     private static final int SEEN = 0xFFF2C230, RED = 0xFFD3303A, GREEN = 0xFF3C9A5F;
 
     private final Path plank = path("M 4 4 L 20 4 L 20 20 L 4 20 Z M 12 4 L 12 20 M 4 12 L 20 12"),
@@ -202,6 +203,11 @@ final class App extends Shell {
     /** Kabuk her tam saniyede yeniden çizer; geri sayımda sıradaki saniyeye kalan süre esastır. */
     protected int time() {
         return game == null ? 0 : (int) (1000 - game.left[game.b.turn] % 1000);
+    }
+
+    /** Son 20 saniyede saniyenin onda biri de akar. */
+    protected int beat() {
+        return game != null && game.left[game.b.turn] <= SHORT ? 100 : 1000;
     }
 
     protected void passed(long ms) {
@@ -1540,9 +1546,14 @@ final class App extends Shell {
         if (timed) {
             long ms = game.left[s];
             float w = (slim ? 70 : 84) * dp;
-            boolean short_ = ms < 20000;
-            box(r - w, y - 18 * dp, r, y + 18 * dp, 10 * dp, on ? short_ ? RED : accent : tile);
-            text(clock(ms), r - w / 2, y, (slim ? 18 : 21) * dp, on ? short_ ? 0xFFFFFFFF : onAccent : muted, CENTER, bold, w - 10 * dp);
+            boolean hurry = ms < SHORT;
+            box(r - w, y - 18 * dp, r, y + 18 * dp, 10 * dp, on ? hurry ? RED : accent : tile);
+            float size = (slim ? 18 : 21) * dp;
+            if (hurry) {
+                // Rakamların eni farklı; yazı ortalanmaz ki akarken titremesin
+                float half = width(ms < 10000 ? "0.0" : "00.0", size, bold) / 2;
+                text(ms / 1000 + "." + ms / 100 % 10, r - w / 2 - half, y, size, on ? 0xFFFFFFFF : light ? RED : 0xFFFF6B70, LEFT, bold, 0);
+            } else text(clock(ms), r - w / 2, y, size, on ? onAccent : muted, CENTER, bold, w - 10 * dp);
             right -= w + 8 * dp;
         } else if (on && thinking && !game.human(s)) {
             for (int i = 0; i < 3; i++) {

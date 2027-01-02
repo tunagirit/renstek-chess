@@ -73,7 +73,7 @@ public abstract class Shell extends Ui {
             if (!running()) return;
             sync();
             invalidate();
-            handler.postDelayed(this, 1000 - time() % 1000 + 5);
+            handler.postDelayed(this, beat() - time() % beat() + 5);
         }
     };
 
@@ -119,6 +119,11 @@ public abstract class Shell extends Ui {
     protected abstract boolean ticking();
 
     protected abstract int time();
+
+    /** Süre kaç milisaniyede bir yeniden çizilir; 1000'i tam bölmeli. */
+    protected int beat() {
+        return 1000;
+    }
 
     protected abstract void passed(long ms);
 
@@ -268,7 +273,7 @@ public abstract class Shell extends Ui {
         handler.removeCallbacks(tick);
         invalidate();
         clock = running() ? SystemClock.uptimeMillis() : 0;
-        if (clock != 0) handler.postDelayed(tick, 1000 - time() % 1000 + 5);
+        if (clock != 0) handler.postDelayed(tick, beat() - time() % beat() + 5);
     }
 
     /** Yeni oyuna geçerken eski oyunun süresi karışmasın. */

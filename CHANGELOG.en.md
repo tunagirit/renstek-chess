@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2] – 2027-01-02
+
+- In timed games the clock turns red below 20 seconds and also shows tenths (19.9).
+
 ## [0.1.1] – 2027-01-02
 
 - History: every finished game is kept and can be replayed move by move.

@@ -1,5 +1,9 @@
 # Değişiklik Günlüğü
 
+## [0.1.2] – 2027-01-02
+
+- Süreli oyunda 20 saniyenin altında saat kırmızı olur ve saniyenin onda birini de gösterir (19.9).
+
 ## [0.1.1] – 2027-01-02
 
 - Geçmiş: biten bütün maçlar saklanır, açılıp hamle hamle izlenir.
